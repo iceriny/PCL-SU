@@ -1,4 +1,5 @@
 using PCL.Core.App;
+using PCL.Core.IO;
 using PCL.Core.Platform;
 
 namespace PCL;
@@ -70,40 +71,21 @@ public static class LauncherPaths
     private static string _GetUserDataRoot()
     {
         var dataDirectory = Environment.GetEnvironmentVariable("PCL_DATA_DIR");
-        if (!string.IsNullOrWhiteSpace(dataDirectory))
-            return _WithTrailingSeparator(Path.GetFullPath(Paths.ExpandUserPath(dataDirectory)));
+        if (!string.IsNullOrWhiteSpace(dataDirectory)
+            || !string.IsNullOrWhiteSpace(Paths.PackageKind))
+            return _WithTrailingSeparator(Paths.Data);
 
-        if (!string.IsNullOrWhiteSpace(Paths.PackageKind))
-            return _WithTrailingSeparator(
-                Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                    Paths.ProductDirectoryName));
-
-        return ExecutableDirectory;
+        var portableData = Path.Combine(ExecutableDirectory, "PCL");
+        return Files.ArePathsEqual(Paths.Data, portableData) ? ExecutableDirectory : _WithTrailingSeparator(Paths.Data);
     }
 
     private static string _GetDefaultMinecraftDirectory()
     {
         var minecraftDirectory = Environment.GetEnvironmentVariable("PCL_MINECRAFT_DIR");
-        if (!string.IsNullOrWhiteSpace(minecraftDirectory))
-            return Path.TrimEndingDirectorySeparator(
-                Path.GetFullPath(Paths.ExpandUserPath(minecraftDirectory)));
-
-        var dataDirectory = Environment.GetEnvironmentVariable("PCL_DATA_DIR");
-        if (!string.IsNullOrWhiteSpace(dataDirectory))
-            return Path.TrimEndingDirectorySeparator(
-                Path.Combine(
-                    Path.GetFullPath(Paths.ExpandUserPath(dataDirectory)),
-                    ".minecraft"));
-
-        if (!string.IsNullOrWhiteSpace(Paths.PackageKind))
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-                Paths.ProductDirectoryName,
-                ".minecraft");
-
         return Path.TrimEndingDirectorySeparator(
-            Path.Combine(ExecutableDirectory, ".minecraft"));
+            !string.IsNullOrWhiteSpace(minecraftDirectory)
+                ? Path.GetFullPath(Paths.ExpandUserPath(minecraftDirectory))
+                : Path.Combine(UserDataRoot, ".minecraft"));
     }
 
     private static string _WithTrailingSeparator(string path)

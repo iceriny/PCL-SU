@@ -13,7 +13,7 @@ using PCL.UI.Controls;
 namespace PCL.UI.Dialogs;
 
 /// <summary>
-/// 微软设备码登录弹窗：展示授权码与网页地址，自动打开网页并复制代码，随后按设备码间隔轮询授权结果。 关闭弹窗会取消轮询；结果通过
+/// 设备码登录弹窗（Microsoft / Yggdrasil Connect）：展示授权码与网页地址，自动打开网页并复制代码，随后按设备码间隔轮询授权结果。 关闭弹窗会取消轮询；结果通过
 /// <see cref="DialogViewModel.CompletionHandler" /> 回传。
 /// </summary>
 public sealed class MyMsgLogin : MyMsgDialogBase
@@ -40,7 +40,10 @@ public sealed class MyMsgLogin : MyMsgDialogBase
                 MyButton.TextProperty,
                 "Common.Action.Cancel");
         for (var number = 1; number <= 3; number++)
+        {
+            Button(number).IsVisible = true;
             Button(number).ColorType = MyButton.ColorState.Normal;
+        }
         LabTitle.SetLocalizedValue(
             TextBlock.TextProperty,
             "Launch.Account.LoginDialog.MinecraftLogin");

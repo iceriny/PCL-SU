@@ -1,11 +1,16 @@
 using Microsoft.Extensions.DependencyInjection;
+using PCL.Core.App;
 using PCL.Views.Pages.Download;
+using PCL.Views.Shell;
 using static PCL.Navigation.PageDescriptorFactory;
 
 namespace PCL.Navigation.Catalog;
 
 public sealed class DownloadPageModule : IPageModule
 {
+    private static bool InstallVisible() =>
+        HiddenFeatureState.ForceShow || !Config.Preference.Hide.DownloadInstall;
+
     private static SubPageDescriptor[] DownloadSubPages { get; } =
     [
         Sub(
@@ -15,7 +20,8 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/boxes",
             "minecraft",
             0,
-            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadInstall>(sp)),
+            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadInstall>(sp),
+            refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadMod,
@@ -93,7 +99,8 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/package",
             "install",
             8,
-            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadClient>(sp)),
+            (sp, _) => ActivatorUtilities.CreateInstance<PageDownloadClient>(sp),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadOptiFine,
@@ -104,7 +111,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.OptiFine)),
+                    DownloadLoaderKind.OptiFine),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadForge,
@@ -115,7 +123,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.Forge)),
+                    DownloadLoaderKind.Forge),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadNeoForge,
@@ -126,7 +135,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.NeoForge)),
+                    DownloadLoaderKind.NeoForge),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadCleanroom,
@@ -137,7 +147,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.Cleanroom)),
+                    DownloadLoaderKind.Cleanroom),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadFabric,
@@ -148,7 +159,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.Fabric)),
+                    DownloadLoaderKind.Fabric),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadLegacyFabric,
@@ -159,7 +171,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.LegacyFabric)),
+                    DownloadLoaderKind.LegacyFabric),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadLabyMod,
@@ -170,7 +183,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.LabyMod)),
+                    DownloadLoaderKind.LabyMod),
+            visible: InstallVisible, refresh: true),
         Sub(
             PageIds.Download,
             SubPageIds.DownloadLiteLoader,
@@ -181,7 +195,8 @@ public sealed class DownloadPageModule : IPageModule
             (sp, _) =>
                 ActivatorUtilities.CreateInstance<PageDownloadLoaderPage>(
                     sp,
-                    DownloadLoaderKind.LiteLoader))
+                    DownloadLoaderKind.LiteLoader),
+            visible: InstallVisible, refresh: true)
     ];
 
     public IReadOnlyList<PageDescriptor> Pages { get; } =
@@ -211,5 +226,9 @@ public sealed class DownloadPageModule : IPageModule
             "lucide/download",
             1,
             0.9d)
+        {
+            IsVisible = () => HiddenFeatureState.ForceShow
+                || !Config.Preference.Hide.PageDownload
+        }
     ];
 }

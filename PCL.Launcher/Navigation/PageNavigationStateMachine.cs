@@ -19,7 +19,7 @@ public sealed class PageNavigationStateMachine
             if (_backStack.Contains(next))
                 while (_backStack.Contains(next))
                     _backStack.RemoveAt(0);
-            else if (!Current.Equals(next))
+            else if (Current.Page != next.Page || !Equals(Current.Parameter, next.Parameter))
                 _backStack.Insert(0, Current);
         }
         else

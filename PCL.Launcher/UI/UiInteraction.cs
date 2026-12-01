@@ -7,6 +7,7 @@ using PCL.Core.App;
 using PCL.Core.App.IoC;
 using PCL.Core.App.Localization;
 using PCL.Core.Logging;
+using PCL.Core.Minecraft.Watcher;
 using PCL.Core.Platform;
 using PCL.Core.UI.Dialogs;
 using PCL.Core.UI.Hints;
@@ -599,7 +600,7 @@ public sealed class LaunchUiBridge : ILaunchUi
         UiInteraction.WarnMissing(nameof(RefreshLaunching), "LAUNCH");
     }
 
-    public void AttachLogPage(GameWatcher.Watcher watcher)
+    public void AttachLogPage(GameSession session)
     {
         // 游戏进程开始读取输出前先挂接日志页，首次构造页面期间的输出仍由管道保存。
         try
@@ -609,7 +610,7 @@ public sealed class LaunchUiBridge : ILaunchUi
                 var route = new PageRoute(PageIds.GameLog);
                 if (PageRegistry.GetHost(route.Page)?.GetLeft(route) is PageLogLeft sink)
                 {
-                    sink.AttachWatcher(watcher);
+                    sink.AttachSession(session);
                     PageRouter.Navigate(route);
                 }
                 else UiInteraction.WarnMissing(nameof(AttachLogPage), "LOG");
@@ -728,41 +729,5 @@ public sealed class CompUiBridge : ICompUi
         bool isWarn = false)
     {
         return UiInteraction.MessageAsync(caption, title, button1, button2, button3, isWarn);
-    }
-}
-
-/// <summary>游戏监视器与关闭按钮的通知桥接。</summary>
-public sealed class WatcherUiBridge : IWatcherUi
-{
-    public void RefreshShutdownButton()
-    {
-        UiInteraction.TryShellAction(
-            nameof(RefreshShutdownButton),
-            "SHELL",
-            shell => shell.RefreshShutdownButton());
-    }
-
-    public void ExitApplication()
-    {
-        UiInteraction.Shutdown();
-    }
-
-    public void ShowApplication()
-    {
-        var window = UiInteraction.MainWindow;
-        if (window is null) return;
-        window.Show();
-        window.WindowState = WindowState.Normal;
-        window.Activate();
-    }
-
-    public void ShowFeedback()
-    {
-        PageRouter.Navigate(PageIds.Setup, SubPageIds.SetupFeedback);
-    }
-
-    public void ShowHint(string text, NotificationType type = NotificationType.Info)
-    {
-        UiInteraction.Hint(text, type);
     }
 }

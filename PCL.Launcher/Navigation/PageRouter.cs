@@ -23,11 +23,13 @@ public static class PageRouter
 
     private static ContentControl? _leftHost;
     private static ContentControl? _rightHost;
+    private static Border? _warmUpHost;
     private static Control? _leftPage;
     private static Control? _mountedLeft;
     private static Control? _mountedRight;
     private static int _transitionGeneration;
     private static readonly PageNavigationStateMachine NavigationState = new();
+    private static readonly Queue<PageRoute> WarmUpQueue = new();
     private static bool _isNavigating;
     private static bool _hasNavigated;
 
@@ -43,10 +45,12 @@ public static class PageRouter
     /// <summary>页面宿主已经完成 110ms 换页；左栏背景按实际内容宽度重新测量。</summary>
     public static event Action? PageHostSwapped;
 
-    public static void Attach(ContentControl? leftHost, ContentControl rightHost)
+    public static void Attach(
+        ContentControl? leftHost, ContentControl rightHost, Border? warmUpHost = null)
     {
         _leftHost = leftHost;
         _rightHost = rightHost;
+        _warmUpHost = warmUpHost;
         _leftHost?.IsVisible = false;
     }
 
@@ -76,6 +80,7 @@ public static class PageRouter
 
     public static void Navigate(MainTab tab)
     {
+        tab = MainTabDescriptor.Normalize(tab);
         var page = PageRegistry.PageOfTab(tab);
         var target = NavigationState.GetTabState(tab) ?? new PageRoute(page);
         Navigate(target);
@@ -136,9 +141,65 @@ public static class PageRouter
         PublishState();
     }
 
+    /// <summary>空闲时预热其余主标签页。</summary>
+    public static void WarmUpMainTabs()
+    {
+        if (!Dispatcher.UIThread.CheckAccess())
+        {
+            Dispatcher.UIThread.Post(WarmUpMainTabs);
+            return;
+        }
+
+        if (_warmUpHost is null || WarmUpQueue.Count > 0) return;
+        foreach (var tab in PageCatalog.MainTabs
+                     .Where(tab => tab.IsVisible?.Invoke() ?? true)
+                     .OrderBy(tab => tab.Order))
+        {
+            var route = NavigationState.GetTabState(tab.Id) ?? new PageRoute(tab.DefaultPage);
+            if (route.Page != Current.Page) WarmUpQueue.Enqueue(route);
+        }
+
+        DrainWarmUp();
+    }
+
+    private static void DrainWarmUp()
+    {
+        if (_warmUpHost is null) return;
+        _warmUpHost.Child = null;
+        if (_isNavigating || AnimationService.IsAnimationRunning(TransitionAnimationKey))
+        {
+            DispatcherTimer.RunOnce(DrainWarmUp, TimeSpan.FromMilliseconds(200), DispatcherPriority.Background);
+            return;
+        }
+
+        if (WarmUpQueue.Count == 0) return;
+
+        var route = WarmUpQueue.Dequeue();
+        try
+        {
+            if (route.Page != Current.Page && route.Page != PageIds.Tools
+                && PageRegistry.GetHost(route.Page) is { } host
+                && host.GetRight(route) is { } page
+                && !ReferenceEquals(page, _mountedRight))
+                _warmUpHost.Child = page;
+        }
+        catch (Exception ex)
+        {
+            LogWrapper.Warn("UI", $"页面预热失败：{route.Page}，{ex.Message}");
+        }
+
+        Dispatcher.UIThread.Post(DrainWarmUp, DispatcherPriority.Background);
+    }
+
     private static void NavigateCore(PageRoute route)
     {
         if (_isNavigating || _rightHost is null) return;
+
+        _warmUpHost?.Child = null;
+
+        if (PageRegistry.TabOfPage(route.Page) is { } pageTab
+            && MainTabDescriptor.Normalize(pageTab) != pageTab)
+            route = new PageRoute(PageIds.Launch);
 
         var host = PageRegistry.GetHost(route.Page);
         if (host is null)
@@ -185,6 +246,8 @@ public static class PageRouter
         {
             AnimationService.EndControl();
             _isNavigating = false;
+            if (WarmUpQueue.Count > 0)
+                Dispatcher.UIThread.Post(DrainWarmUp, DispatcherPriority.Background);
         }
     }
 
@@ -282,8 +345,8 @@ public static class PageRouter
             }
 
             if (left is IPageView leftView) leftView.OnNavigatedTo(route.Parameter);
-            if (right is IPageRightContainer newRightPage) newRightPage.PageOnEnter();
             if (right is IPageView rightView) rightView.OnNavigatedTo(route.Parameter);
+            if (right is IPageRightContainer newRightPage) newRightPage.PageOnEnter();
             LayoutProbe.CheckAfterLayout(right, $"{route.Page}/{route.SubPage}");
             FocusFirst(right);
         }
@@ -293,12 +356,12 @@ public static class PageRouter
         }
     }
 
-    private static void FocusFirst(Control page)
+    internal static void FocusFirst(Control page)
     {
         Dispatcher.UIThread.Post(
             () =>
             {
-                if (!page.IsEffectivelyVisible) return;
+                if (!ReferenceEquals(CurrentPage, page) || !page.IsEffectivelyVisible) return;
 
                 if (DialogService.Instance.HasPending
                     || TopLevel.GetTopLevel(page)?.FindControl<Panel>("PanDialogLayer")

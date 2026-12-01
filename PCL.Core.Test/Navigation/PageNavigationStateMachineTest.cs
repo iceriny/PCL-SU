@@ -65,6 +65,23 @@ public sealed class PageNavigationStateMachineTest
     }
 
     [TestMethod]
+    public void InstanceTabsSkipHistoryButChangingInstanceKeepsThePreviousRoute()
+    {
+        var state = new PageNavigationStateMachine();
+        var select = new PageRoute(PageIds.InstanceSelect);
+        var saves = new PageRoute(PageIds.InstanceSetup, SubPageIds.VersionWorld, "first");
+        state.Navigate(select, true, null);
+        state.Navigate(new PageRoute(PageIds.InstanceSetup, SubPageIds.VersionOverall, "first"), true, null);
+        state.Navigate(saves, true, null);
+        Assert.IsTrue(state.Back(out var fromSaves));
+        Assert.AreEqual(select, fromSaves);
+
+        state.Navigate(new PageRoute(PageIds.InstanceSetup, SubPageIds.VersionOverall, "second"), true, null);
+        Assert.IsTrue(state.Back(out var fromOtherInstance));
+        Assert.AreEqual(saves, fromOtherInstance);
+    }
+
+    [TestMethod]
     public void TabStateIsPreservedUntilReplaced()
     {
         var state = new PageNavigationStateMachine();

@@ -11,7 +11,7 @@ using PCL.Views.Pages.Launch;
 
 namespace PCL;
 
-/// <summary>微软登录页面的视图模型：设备码登录状态与登录命令。</summary>
+/// <summary>微软登录页面的视图模型：登录状态与登录命令（授权代码流或设备代码流）。</summary>
 public partial class PageLoginMsViewModel : ViewModelBase
 {
     private bool _hasLoginProgress;
@@ -113,7 +113,7 @@ public partial class PageLoginMsViewModel : ViewModelBase
                 }
             });
         }
-        catch (ThreadInterruptedException)
+        catch (Exception ex) when (ex is ThreadInterruptedException or OperationCanceledException)
         {
             if (!loginSucceeded && previousProfile is not null)
                 ProfileService.Select(previousProfile);

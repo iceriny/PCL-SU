@@ -7,7 +7,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Threading;
+using PCL.Core.App;
 using PCL.Core.UI.Dialogs;
+using PCL.UI.Controls;
 using PCL.UI.Dialogs;
 using PCL.UI.Controls;
 
@@ -32,7 +34,7 @@ public sealed class DialogPresenter : IDialogPresenter
     private ScrollViewer? _dialogScroll;
     private Panel? _host;
     private Panel? _layer;
-    private SuperellipseBorder? _mask;
+    private BlurBorder? _mask;
     private EventHandler<PointerPressedEventArgs>? _maskDragHandler;
 
     /// <summary>淡出动画未按时结束时的兜底定时器，防止遮罩一直挡住界面。</summary>
@@ -162,8 +164,8 @@ public sealed class DialogPresenter : IDialogPresenter
             ?? layer.FindControl<Panel>(DialogHostName);
         _dialogScroll = window.FindControl<ScrollViewer>(DialogScrollName)
             ?? layer.FindControl<ScrollViewer>(DialogScrollName);
-        _mask = window.FindControl<SuperellipseBorder>("BorDialogMask")
-            ?? layer.FindControl<SuperellipseBorder>("BorDialogMask");
+        _mask = window.FindControl<BlurBorder>("BorDialogMask")
+            ?? layer.FindControl<BlurBorder>("BorDialogMask");
         if (_mask is not null)
         {
             _maskDragHandler ??= (_, e) =>
@@ -457,6 +459,7 @@ public sealed class DialogPresenter : IDialogPresenter
 
         if (duration <= 0 || !_CanAnimate(mask))
         {
+            mask.BlurRadius = show && Config.Preference.Blur.IsEnabled ? Config.Preference.Blur.Radius : 0d;
             _SetMaskColor(
                 (byte)Math.Round(target.A),
                 (byte)Math.Round(target.R),
@@ -465,18 +468,30 @@ public sealed class DialogPresenter : IDialogPresenter
             return;
         }
 
-        var current = new NColor(mask.Background);
-        AnimationService.Run(
-            new List<IAnimation>
+        List<IAnimation> animations = [
+            new ColorAnimation(
+                mask,
+                SuperellipseBorder.BackgroundProperty,
+                target - new NColor(mask.Background),
+                duration,
+                ease: new FluentEaseOut())
+        ];
+
+        if (Config.Preference.Blur.IsEnabled)
+        {
+            var ani = new DoubleFromToAnimation
             {
-                new ColorAnimation(
-                    mask,
-                    Border.BackgroundProperty,
-                    target - current,
-                    duration,
-                    ease: new FluentEaseOut())
-            },
-            MaskAnimationKey);
+                From = show ? 0d : Config.Preference.Blur.Radius,
+                To = show ? Config.Preference.Blur.Radius : 0d,
+                Duration = TimeSpan.FromMilliseconds(duration),
+                Easing = new FluentEaseOut()
+            };
+            AnimationExtensions.SetTarget(ani, mask);
+            AnimationExtensions.SetTargetProperty(ani, BlurBorder.BlurRadiusProperty);
+            animations.Add(ani);
+        }
+
+        AnimationService.Run(animations, MaskAnimationKey);
     }
 
     private void _SetMaskColor(

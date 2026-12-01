@@ -41,7 +41,7 @@
                     </Grid>
                     <shell:TitleBar x:Name="TitleBar"
                                     Grid.Row="0" />
-                    <ui:SuperellipseBorder x:Name="RectLeftBackground"
+                    <ui:BlurBorder x:Name="RectLeftBackground"
                             Grid.Row="1"
                             Width="0"
                             HorizontalAlignment="Left"
@@ -57,6 +57,10 @@
                                         IsVisible="False" />
                         <ContentControl x:Name="PageRightHost"
                                         Grid.Column="1" />
+                        <Border x:Name="PageWarmUpHost"
+                                Grid.Column="1"
+                                Opacity="0"
+                                IsHitTestVisible="False" />
                     </Grid>
                     <Grid x:Name="PanHintAnchor"
                           Grid.RowSpan="2"
@@ -75,7 +79,7 @@
                            ZIndex="2"
                            IsVisible="False"
                            Opacity="0">
-                        <ui:SuperellipseBorder x:Name="BorDialogMask"
+                        <ui:BlurBorder x:Name="BorDialogMask"
                                 Background="#00000000" />
                         <ui:MyScrollViewer x:Name="SclDialogHost"
                                       MinWidth="400"

@@ -40,8 +40,8 @@ Everyone is welcome to try it out!
 
 | Version | Architecture | Support | Requirements |
 |---|---|---|---|
-| Windows 10 1809 (17763) or later, or Windows 11 | x64, ARM64 | ✅ Fully supported | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
-| Windows 10 1607 (E) | x64 | ⚠️ Expected to run; community support offered at discretion | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| Windows 10 21H2 (19044) or later, or Windows 11 | x64, ARM64 | ✅ Fully supported | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| Windows 10 1607 (E) or 1809 (E) | x64 | ⚠️ Limited support | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 | Windows 8.1, 8, 7 or earlier | / | ❌ Not supported | / |
 
 <small>`(E)` means Enterprise or ESU editions. .NET 11 officially supports Windows 10 1607 and 1809 only on these editions.</small>
@@ -61,7 +61,8 @@ Everyone is welcome to try it out!
 
 | Version | Architecture | Support | Requirements |
 |---|---|---|---|
-| macOS 12 or later | Apple Silicon (ARM64), Intel (x64) | ✅ Supported | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| macOS 15 or later | Apple Silicon (ARM64), Intel (x64) | ✅ Supported | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| macOS 12–14 | Apple Silicon (ARM64), Intel (x64) | ⚠️ Limited support | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 
 **✅ Fully supported**: We will provide as much support as possible. Please make sure you are using the latest version.
 

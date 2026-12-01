@@ -13,7 +13,7 @@ PCL SU（Plain Craft Launcher SU）是基于 [PCL CE](https://github.com/PCL-Com
 
 ## 运行与构建
 
-GitHub Releases 提供 Windows x64 和 ARM64 版。建议使用 Windows 10 1809 或更新版本，并安装与启动器架构相同的 [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0)。从旧版升级时，退出启动器后替换 EXE，保留同目录下的 `PCL` 与 `.minecraft`。
+GitHub Releases 提供 Windows x64 和 ARM64 版。建议使用 Windows 10 21H2（19044）或更新版本，并安装与启动器架构相同的 [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0)。从旧版升级时，退出启动器后替换 EXE，保留同目录下的 `PCL` 与 `.minecraft`。
 
 本地构建使用 .NET 11 SDK。Windows 在仓库根目录执行以下命令，将 `x64` 换成 `ARM64` 可构建 ARM64 版。
 
@@ -32,7 +32,7 @@ DOTNET="$(command -v dotnet)" ./scripts/publish.sh osx-arm64 Release
 
 [Linux 打包脚本](scripts/package-linux.sh) 在指定输出目录生成 AppImage、deb 和 rpm。例如，x64 Release 的文件名为 `PCL_SU_Release_linux_x64.AppImage`、`PCL_SU_Release_linux_x64_amd64.deb` 和 `PCL_SU_Release_linux_x64_x86_64.rpm`。deb 与 rpm 沿用 `pcl-ce` 软件包名和启动命令，现有桌面入口仍然可用。
 
-[macOS 打包脚本](scripts/package-macos.sh) 在指定输出目录生成 `PCL SU.app`。升级时可以将新应用包放在原安装路径，以继续使用按路径启动的快捷方式。Linux 和 macOS 打包版继续从 `~/PCLCE` 读取现有数据，也支持通过 `PCL_DATA_DIR` 与 `PCL_MINECRAFT_DIR` 指定目录。
+[macOS 打包脚本](scripts/package-macos.sh) 在指定输出目录生成 `PCL SU.app`，建议使用 macOS 15 或更新版本。升级时可以将新应用包放在原安装路径，以继续使用按路径启动的快捷方式。Linux 打包版优先沿用已有数据，全新安装默认保存在 `${XDG_DATA_HOME:-~/.local/share}/PCLSU`。macOS 打包版沿用 `~/PCLCE`。两者均可通过 `PCL_DATA_DIR` 与 `PCL_MINECRAFT_DIR` 指定目录。
 
 ## 自动构建与发布
 

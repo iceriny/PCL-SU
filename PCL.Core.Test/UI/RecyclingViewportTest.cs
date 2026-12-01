@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -8,7 +9,9 @@ using Avalonia.Headless;
 using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using PCL.Core.Test.Network;
 using PCL.UI.Controls;
+using PCL.Views.Pages.Instance;
 
 namespace PCL.Core.Test.UI;
 
@@ -16,6 +19,27 @@ namespace PCL.Core.Test.UI;
 [DoNotParallelize]
 public sealed class RecyclingViewportTest
 {
+    [TestMethod]
+    public async Task BulkSelectionUpdatesVisibleResourcesWithoutCreatingOffscreenRows()
+    {
+        DownloadTestEnvironment.EnsureInitialized();
+        await using var session = HeadlessUnitTestSession.StartNew(typeof(Application), AvaloniaTestIsolationLevel.PerTest);
+        await session.Dispatch(() =>
+        {
+            var folder = new LocalComp.LocalCompFile(Path.Combine(DownloadTestEnvironment.RootDirectory, "__FOLDER__"));
+            var visible = new MyVirtualizingElement<MyLocalModItem>(() => new MyLocalModItem(folder));
+            var offscreen = new MyVirtualizingElement<MyLocalModItem>(() => new MyLocalModItem(folder));
+            var list = new StackPanel { Children = { visible, offscreen } };
+            var item = visible.Init();
+
+            LocalCompPageSupport.RefreshSelection(list, entry => entry == folder);
+            Assert.IsTrue(item.Checked);
+            LocalCompPageSupport.RefreshSelection(list, _ => false);
+            Assert.IsFalse(item.Checked);
+            Assert.IsNull(offscreen.Child);
+        }, CancellationToken.None);
+    }
+
     [TestMethod]
     public async Task KeepsNearbyRowsAndReleasesOffscreenContent()
     {

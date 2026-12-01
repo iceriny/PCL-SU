@@ -40,8 +40,8 @@ PCL CE 是基於 PCL 開放原始碼二次開發的社群版本，包括了主�
 
 | 版本 | 架構 | 支援情況 | 環境要求 |
 |---|---|---|---|
-| Windows 10 1809 (17763) 及以上，或 Windows 11 | x64、ARM64 | ✅ 完整支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
-| Windows 10 1607 (E) | x64 | ⚠️ 理論能跑，酌情提供社群支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| Windows 10 21H2 (19044) 及以上，或 Windows 11 | x64、ARM64 | ✅ 完整支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| Windows 10 1607 (E) 或 1809 (E) | x64 | ⚠️ 有限支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 | Windows 8.1、8、7 及更低版本 | / | ❌ 不支援 | / |
 
 `(E)` 指 Enterprise 或 ESU 版本。.NET 11 對 Windows 10 1607 和 1809 的官方支援僅限這些版本。
@@ -61,7 +61,8 @@ PCL CE 是基於 PCL 開放原始碼二次開發的社群版本，包括了主�
 
 | 版本 | 架構 | 支援情況 | 環境要求 |
 |---|---|---|---|
-| macOS 12 及以上 | Apple Silicon (ARM64)、Intel (x64) | ✅ 支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| macOS 15 及以上 | Apple Silicon (ARM64)、Intel (x64) | ✅ 支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
+| macOS 12 至 14 | Apple Silicon (ARM64)、Intel (x64) | ⚠️ 有限支援 | [.NET 11 Runtime](https://dotnet.microsoft.com/download/dotnet/11.0) |
 
 **✅ 完整支援**：會盡量提供支援，但請先確保使用最新版本。
 

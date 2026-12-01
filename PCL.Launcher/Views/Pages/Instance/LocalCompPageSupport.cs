@@ -24,10 +24,18 @@ internal static class LocalCompPageSupport
         var entry = entries[index];
         setSelected(entry, selected);
         if (index >= children.Count) return;
-        var child = children[index];
-        if ((child is MyVirtualizingElement row ? row.Child : child) is MyLocalModItem item)
-            item.SetChecked(selected, animate);
+        GetRealizedItem(children[index])?.SetChecked(selected, animate);
     }
+
+    public static void RefreshSelection(Panel list, Func<LocalComp.LocalCompFile, bool> isSelected)
+    {
+        foreach (var child in list.Children)
+            if (GetRealizedItem(child) is { } item)
+                item.SetChecked(isSelected(item.Entry), true);
+    }
+
+    private static MyLocalModItem? GetRealizedItem(Control child) =>
+        (child is MyVirtualizingElement row ? row.Child : child) as MyLocalModItem;
 
     public static void ShowSortMenu(
         Control anchor,

@@ -9,7 +9,9 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using PCL.Core.App;
 using PCL.Core.Logging;
+using PCL.Core.UI.Theme;
 
 namespace PCL.UI.Controls;
 
@@ -101,17 +103,13 @@ public sealed class Tooltip
             RoutingStrategies.Tunnel | RoutingStrategies.Bubble,
             true);
         _cursorSubscription = InputElement.PointerMovedEvent.AddClassHandler<InputElement>(
-            (sender, e) =>
-            {
-                _leftButtonPressed = e.GetCurrentPoint(sender).Properties.IsLeftButtonPressed;
-                _cursorOwner = e.Source as InputElement ?? sender;
-                _cursorPoint = e.GetPosition(_cursorOwner);
-            },
-            RoutingStrategies.Tunnel | RoutingStrategies.Bubble,
+            _OnPointerMoved,
+            RoutingStrategies.Tunnel,
             true);
 
         if (Application.Current is { } application)
             application.ActualThemeVariantChanged += _OnThemeVariantChanged;
+        ThemeService.ColorThemeChanged += _OnColorThemeChanged;
 
         LogWrapper.Debug(Module, "[Tooltip] 全局提示服务已启用，接管 ToolTip.Tip");
     }
@@ -133,6 +131,7 @@ public sealed class Tooltip
 
         if (Application.Current is { } application)
             application.ActualThemeVariantChanged -= _OnThemeVariantChanged;
+        ThemeService.ColorThemeChanged -= _OnColorThemeChanged;
 
         _Hush();
         LogWrapper.Debug(Module, "[Tooltip] 全局提示服务已停用");
@@ -195,7 +194,6 @@ public sealed class Tooltip
         if (GetFollowCursor(target))
             _ApplyFollowPlacement(_CursorFor(target));
 
-        target.PointerMoved += _OnTargetPointerMoved;
         target.PointerExited += _OnTargetPointerExited;
         target.DetachedFromVisualTree += _OnTargetDetached;
 
@@ -373,17 +371,20 @@ public sealed class Tooltip
         };
     }
 
-    private static void _OnTargetPointerMoved(object? sender, PointerEventArgs e)
+    private static void _OnPointerMoved(InputElement sender, PointerEventArgs e)
     {
-        if (_closing || _flyout is not { IsOpen: true } || _shell is null || _target is not { } target)
-            return;
-        if (!GetFollowCursor(target)) return;
+        if (e.Source is { } source && !ReferenceEquals(sender, source)) return;
 
-        var pointer = e.GetCurrentPoint(target);
-        if (pointer.Properties.IsLeftButtonPressed || !new Rect(target.Bounds.Size).Contains(pointer.Position))
+        _leftButtonPressed = e.GetCurrentPoint(sender).Properties.IsLeftButtonPressed;
+        _cursorOwner = sender;
+        _cursorPoint = e.GetPosition(sender);
+        if (_target is not { } target || _closing || _flyout is not { IsOpen: true }) return;
+
+        if (sender.TranslatePoint(_cursorPoint, target) is not { } point) return;
+        if (_leftButtonPressed || !new Rect(target.Bounds.Size).Contains(point))
             _WindDown();
-        else
-            _ApplyFollowPlacement(pointer.Position);
+        else if (GetFollowCursor(target))
+            _ApplyFollowPlacement(point);
     }
 
     private static void _OnFlyoutOpened(object? sender, EventArgs e)
@@ -410,7 +411,6 @@ public sealed class Tooltip
     private static Point _CursorFor(Control target)
     {
         if (_cursorOwner is Visual owner
-            && (ReferenceEquals(owner, target) || target.IsVisualAncestorOf(owner))
             && owner.TranslatePoint(_cursorPoint, target) is { } point)
             return point;
 
@@ -428,6 +428,11 @@ public sealed class Tooltip
     }
 
     private static void _OnThemeVariantChanged(object? sender, EventArgs e)
+    {
+        _ApplyThemeBrushes();
+    }
+
+    private static void _OnColorThemeChanged(ColorTheme theme)
     {
         _ApplyThemeBrushes();
     }
@@ -464,7 +469,6 @@ public sealed class Tooltip
     {
         if (_target is null) return;
 
-        _target.PointerMoved -= _OnTargetPointerMoved;
         _target.PointerExited -= _OnTargetPointerExited;
         _target.DetachedFromVisualTree -= _OnTargetDetached;
         _target = null;
