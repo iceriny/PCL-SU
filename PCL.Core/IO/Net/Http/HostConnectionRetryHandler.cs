@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Threading;
 using System.Threading.Tasks;
@@ -15,12 +16,13 @@ internal sealed class HostConnectionRetryHandler(HttpMessageHandler innerHandler
     {
         var excluded = new ConcurrentDictionary<ConnectionAddress, byte>();
         var current = request;
+        SystemDnsFallback? dnsFallback = null;
         try
         {
             while (true)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                var state = new ConnectionRequestState(excluded);
+                var state = new ConnectionRequestState(excluded, dnsFallback);
                 current.Options.Set(HostConnectionHandler.RequestStateKey, state);
                 try
                 {
@@ -41,12 +43,26 @@ internal sealed class HostConnectionRetryHandler(HttpMessageHandler innerHandler
                         added |= excluded.TryAdd(attempt.Address, 0);
                     }
 
-                    if (!added || current.Content is not null ||
-                        (current.Method != HttpMethod.Get && current.Method != HttpMethod.Head) ||
-                        failed.All(attempt => attempt.CandidateCount <= 1))
+                    if (!added || uri is null || current.Content is not null ||
+                        (current.Method != HttpMethod.Get && current.Method != HttpMethod.Head))
                         throw;
 
-                    LogWrapper.Warn("HostConnectionHandler", $"TLS transport failed for {uri!.IdnHost}; retrying with another address");
+                    var host = uri.IdnHost.ToLowerInvariant();
+                    if (failed.All(attempt => attempt.CandidateCount <= 1))
+                    {
+                        if (dnsFallback is not null || IPAddress.TryParse(host, out _)) throw;
+
+                        var addresses = await connector.ResolveSystemAddressesAsync(host, cancellationToken).ConfigureAwait(false);
+                        if (!addresses.Any(ip => !excluded.ContainsKey(new ConnectionAddress(host, uri.Port, ip)))) throw;
+
+                        dnsFallback = new SystemDnsFallback(host, uri.Port, addresses);
+                        LogWrapper.Warn("HostConnectionHandler", $"TLS transport failed for {host}; retrying with system DNS addresses");
+                    }
+                    else
+                    {
+                        LogWrapper.Warn("HostConnectionHandler", $"TLS transport failed for {host}; retrying with another address");
+                    }
+
                     var next = CloneRequest(current);
                     if (!ReferenceEquals(current, request)) current.Dispose();
                     current = next;

@@ -1,5 +1,5 @@
-<summary>修复导入 Minecraft 1.21.1 MultiMC 整合包时因版本列表获取失败而中断的问题。</summary>
+<summary>修复部分网络下下载 NeoForge 等游戏组件时反复握手失败的问题。</summary>
 
 ## 更新内容
 
-- 导入目标版本为 Minecraft 1.21.1 的 MultiMC 整合包时，启动器直接获取 Mojang 的该版本元数据。
+- 内置加密 DNS 返回的地址都无法完成 HTTPS 握手时，启动器会尝试系统 DNS 提供的其他地址。

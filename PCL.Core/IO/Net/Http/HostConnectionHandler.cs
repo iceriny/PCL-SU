@@ -19,6 +19,7 @@ public class HostConnectionHandler
     private const string ModuleName = "HostConnectionHandler";
 
     private readonly Func<string, CancellationToken, Task<IPAddress[]?>> _resolve;
+    private readonly Func<string, CancellationToken, Task<IPAddress[]>> _resolveSystem;
     private readonly TimeSpan _attemptTimeout;
     private readonly TimeSpan _attemptDelay;
     private static readonly TimeSpan _CacheDuration = TimeSpan.FromMinutes(10);
@@ -32,9 +33,11 @@ public class HostConnectionHandler
     public HostConnectionHandler() : this((host, token) => DnsQuery.Instance.QueryForIpAsync(host, token)) { }
 
     internal HostConnectionHandler(Func<string, CancellationToken, Task<IPAddress[]?>> resolver,
-        TimeSpan? connectionAttemptTimeout = null, TimeSpan? connectionAttemptDelay = null)
+        TimeSpan? connectionAttemptTimeout = null, TimeSpan? connectionAttemptDelay = null,
+        Func<string, CancellationToken, Task<IPAddress[]>>? systemResolver = null)
     {
         _resolve = resolver;
+        _resolveSystem = systemResolver ?? System.Net.Dns.GetHostAddressesAsync;
         _attemptTimeout = connectionAttemptTimeout ?? TimeSpan.FromSeconds(10);
         _attemptDelay = connectionAttemptDelay ?? TimeSpan.FromMilliseconds(150);
     }
@@ -76,12 +79,28 @@ public class HostConnectionHandler
     public ValueTask<Stream> GetConnectionAsync(SocketsHttpConnectionContext context, CancellationToken cancellationToken)
         => GetConnectionAsync(context, cancellationToken, trackTls: false);
 
+    internal async Task<IPAddress[]> ResolveSystemAddressesAsync(string host, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await _resolveSystem(host, cancellationToken).ConfigureAwait(false);
+        }
+        catch (SocketException ex)
+        {
+            LogWrapper.Debug(ex, ModuleName, $"System DNS lookup failed for {host}");
+            return [];
+        }
+    }
+
     private async ValueTask<Stream> GetConnectionAsync(SocketsHttpConnectionContext context,
         CancellationToken cancellationToken, bool trackTls)
     {
         var host = context.DnsEndPoint.Host.ToLowerInvariant();
         var port = context.DnsEndPoint.Port;
+        context.InitialRequestMessage.Options.TryGetValue(RequestStateKey, out var requestState);
+        var fallback = requestState?.DnsFallback;
         var addresses = IPAddress.TryParse(host, out var directIp) ? [directIp]
+            : fallback?.Host == host && fallback.Port == port ? fallback.Addresses
             : await _resolve(host, cancellationToken).ConfigureAwait(false);
         addresses = addresses?.Distinct().ToArray();
         if (addresses is null || addresses.Length == 0)
@@ -89,7 +108,6 @@ public class HostConnectionHandler
             throw new HttpRequestException($"DNS resolution failed for {host}");
         }
 
-        context.InitialRequestMessage.Options.TryGetValue(RequestStateKey, out var requestState);
         if (requestState is not null)
             addresses = addresses.Where(ip => !requestState.ExcludedAddresses.ContainsKey(new ConnectionAddress(host, port, ip))).ToArray();
         if (addresses.Length == 0) throw new HttpRequestException($"No untried address remains for {host}");

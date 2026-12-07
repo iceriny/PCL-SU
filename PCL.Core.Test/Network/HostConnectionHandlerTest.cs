@@ -80,6 +80,45 @@ public class HostConnectionHandlerTest
     }
 
     [TestMethod]
+    public async Task HttpsUsesSystemDnsAfterExhaustingDohAddresses()
+    {
+        using var certificate = CreateServerCertificate();
+        var received = new ConcurrentQueue<TlsRequest>();
+        var brokenConnections = 0;
+        var systemQueries = 0;
+        await using var healthy = new LoopbackServer(IPAddress.Loopback, 0, (client, token) =>
+            ServeTlsAsync(client, certificate, received.Enqueue, token, "206 Partial Content", "456",
+                "Content-Range: bytes 4-6/10\r\n"));
+        await using var broken = StartIpv6Server(healthy.Port, async (tcp, token) =>
+        {
+            Interlocked.Increment(ref brokenConnections);
+            var hello = new byte[4096];
+            Assert.IsGreaterThan(0, await tcp.GetStream().ReadAsync(hello, token));
+        });
+
+        var connector = CreateConnector([IPAddress.IPv6Loopback], systemResolver: (host, _) =>
+        {
+            Assert.AreEqual(OriginHost, host);
+            Interlocked.Increment(ref systemQueries);
+            return Task.FromResult<IPAddress[]>([IPAddress.IPv6Loopback, IPAddress.Loopback]);
+        });
+        using var sockets = CreateSockets(certificate);
+        using var client = CreateClient(connector, sockets);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"https://{OriginHost}:{healthy.Port}/archive.zip");
+        request.Headers.Range = new RangeHeaderValue(4, 6);
+
+        using var response = await client.SendAsync(request);
+
+        Assert.AreEqual(HttpStatusCode.PartialContent, response.StatusCode);
+        Assert.AreEqual("456", await response.Content.ReadAsStringAsync());
+        Assert.AreEqual(1, systemQueries);
+        Assert.AreEqual(1, brokenConnections);
+        var tls = received.Single();
+        Assert.AreEqual(OriginHost, tls.ServerName);
+        StringAssert.Contains(tls.Headers, "Range: bytes=4-6\r\n");
+    }
+
+    [TestMethod]
     public async Task HttpsStopsWithSecureConnectionErrorAfterEveryAddressReturnsTlsEof()
     {
         var ipv4Connections = 0;
@@ -96,7 +135,8 @@ public class HostConnectionHandlerTest
             var clientHello = new byte[4096];
             Assert.IsGreaterThan(0, await tcp.GetStream().ReadAsync(clientHello, token));
         });
-        var connector = CreateConnector([IPAddress.IPv6Loopback, IPAddress.Loopback]);
+        var connector = CreateConnector([IPAddress.IPv6Loopback, IPAddress.Loopback],
+            systemResolver: (_, _) => Task.FromResult<IPAddress[]>([IPAddress.Loopback, IPAddress.IPv6Loopback]));
         using var sockets = new SocketsHttpHandler { UseProxy = false };
         using var client = CreateClient(connector, sockets);
 
@@ -392,12 +432,14 @@ public class HostConnectionHandlerTest
         Assert.AreEqual(1, Volatile.Read(ref acceptedConnections));
     }
 
-    private static HostConnectionHandler CreateConnector(IPAddress[] addresses, Action<string>? onResolve = null) =>
+    private static HostConnectionHandler CreateConnector(IPAddress[] addresses, Action<string>? onResolve = null,
+        Func<string, CancellationToken, Task<IPAddress[]>>? systemResolver = null) =>
         new((host, _) =>
         {
             onResolve?.Invoke(host);
             return Task.FromResult<IPAddress[]?>(addresses);
-        }, TimeSpan.FromSeconds(2), TimeSpan.FromMilliseconds(75));
+        }, TimeSpan.FromSeconds(2), TimeSpan.FromMilliseconds(75),
+            systemResolver ?? ((_, _) => Task.FromResult<IPAddress[]>([])));
 
     private static HttpClient CreateClient(HostConnectionHandler connector, SocketsHttpHandler sockets) =>
         new(connector.CreateHttpHandler(sockets)) { Timeout = TimeSpan.FromSeconds(5) };

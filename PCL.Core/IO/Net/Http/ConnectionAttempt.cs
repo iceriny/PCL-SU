@@ -10,9 +10,13 @@ namespace PCL.Core.IO.Net.Http;
 
 internal readonly record struct ConnectionAddress(string Host, int Port, IPAddress Address);
 
-internal sealed class ConnectionRequestState(ConcurrentDictionary<ConnectionAddress, byte> excludedAddresses)
+internal sealed record SystemDnsFallback(string Host, int Port, IPAddress[] Addresses);
+
+internal sealed class ConnectionRequestState(ConcurrentDictionary<ConnectionAddress, byte> excludedAddresses,
+    SystemDnsFallback? dnsFallback = null)
 {
     public ConcurrentDictionary<ConnectionAddress, byte> ExcludedAddresses { get; } = excludedAddresses;
+    public SystemDnsFallback? DnsFallback { get; } = dnsFallback;
     public ConcurrentQueue<ConnectionAttempt> Attempts { get; } = new();
 }
 
