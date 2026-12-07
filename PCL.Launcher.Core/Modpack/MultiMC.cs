@@ -13,6 +13,9 @@ namespace PCL;
 
 public static partial class Modpack
 {
+    private const string Minecraft1211MetadataUrl =
+        "https://piston-meta.mojang.com/v1/packages/c2edce3f2e7ea75b0bb0cdf778c6876aa00f2b14/1.21.1.json";
+
     private static LoaderCombo<string> InstallPackMmc(
         string fileAddress,
         ZipArchive archive,
@@ -46,7 +49,7 @@ public static partial class Modpack
         if (packJson["components"] is null)
             throw new Exception(Lang.Text("Minecraft.Download.Modpack.MissingGameVersion.Generic"));
 
-        var request = _CreateMmcInstallRequest(instanceName, packJson);
+        var request = CreateMmcInstallRequest(instanceName, versionFolder, packJson);
         if (packInfo is not null)
             request.mmcPackInfo = packInfo;
 
@@ -591,19 +594,21 @@ public static partial class Modpack
         }
     }
 
-    private static McInstallRequest _CreateMmcInstallRequest(
+    internal static McInstallRequest CreateMmcInstallRequest(
         string instanceName,
+        string versionFolder,
         JsonObject packJson)
     {
         var request = new McInstallRequest
         {
             targetInstanceName = instanceName,
-            targetInstanceFolder =
-                Path.Combine(GameFolders.mcFolderSelected!, "versions", instanceName)
-                + Path.DirectorySeparatorChar
+            targetInstanceFolder = versionFolder
         };
         foreach (var component in packJson["components"]!.AsArray())
             _ApplyMmcRequestComponent(request, component);
+
+        if (request.minecraftName == "1.21.1")
+            request.minecraftJson = Minecraft1211MetadataUrl;
 
         return request;
     }
