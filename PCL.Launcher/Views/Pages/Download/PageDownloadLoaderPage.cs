@@ -954,12 +954,7 @@ internal sealed class PageDownloadLoaderPage : MyPageRight, IPageView, IRefresha
         {
             case GameDownload.DlNeoForgeListEntry neo:
                 _ = SaveInstallerAsync(
-                    [
-                        $"{neo.UrlBase.Replace(
-                            "maven.neoforged.net/releases",
-                            "bmclapi2.bangbang93.com/maven")}-installer.jar",
-                        $"{neo.UrlBase}-installer.jar"
-                    ],
+                    neo.GetInstallerUrls(),
                     $"neoforge-{neo.ApiName}-installer.jar",
                     null);
                 break;

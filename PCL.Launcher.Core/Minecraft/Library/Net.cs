@@ -264,9 +264,14 @@ public static partial class Libraries
                     + $"SHA1 = {token.Sha1}，由于 LabyMod 乱写 Size，已忽略 Size");
                 checker = new FileChecker(hash: token.Sha1);
             }
-            else if (urls.Count <= 2)
+            else
             {
-                _AddMojangLibraryFallback(urls, token, customMcFolder);
+                var addMojangFallback = urls.Count <= 2;
+                if (token.Url is { } url && url.StartsWith(GameDownload.NeoForgeMavenRoot, StringComparison.Ordinal))
+                    urls.Add(GameDownload.GetNeoForgeNjuMirrorUrl(url));
+
+                if (addMojangFallback)
+                    _AddMojangLibraryFallback(urls, token, customMcFolder);
             }
 
             result.Add(new DownloadFile(urls.Distinct(), token.LocalPath, checker));

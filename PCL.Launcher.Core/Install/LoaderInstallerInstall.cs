@@ -207,7 +207,6 @@ internal static class LoaderInstallerInstall
                     minecraftName == "1.20.1" && !rawVersion.StartsWith("1.20.1-")
                         ? $"1.20.1-{rawVersion}"
                         : rawVersion);
-            var url = $"{entry.UrlBase}-installer.jar";
             return new ForgelikeInstallPlan
             {
                 Artifact = ForgelikeArtifact.Installer,
@@ -218,13 +217,7 @@ internal static class LoaderInstallerInstall
                 LoaderVersion = entry.VersionName,
                 InstallerPath = GetInstallerPath(tempFolder, "NeoForge", "jar"),
                 RunFolder = Path.Combine(tempFolder, "installer-run-neoforge"),
-                Urls =
-                [
-                    url.Replace(
-                        "maven.neoforged.net/releases",
-                        "bmclapi2.bangbang93.com/maven"),
-                    url
-                ],
+                Urls = entry.GetInstallerUrls(),
                 UseModernInstaller = true
             };
         }

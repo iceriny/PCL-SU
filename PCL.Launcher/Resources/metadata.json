@@ -1,10 +1,10 @@
 {
   "name": "Plain Craft Launcher SU",
   "version": {
-    "base": "2.15.17",
+    "base": "2.15.18",
     "upstream": "2.12.1",
     "suffix": "",
-    "code": 540
+    "code": 541
   },
   "licenses": [
     {

@@ -7,6 +7,11 @@ namespace PCL;
 
 public static partial class GameDownload
 {
+    internal const string NeoForgeMavenRoot = "https://maven.neoforged.net/releases/";
+
+    internal static string GetNeoForgeNjuMirrorUrl(string officialUrl) =>
+        "https://mirrors.nju.edu.cn/bmclapi/" + officialUrl[NeoForgeMavenRoot.Length..];
+
     /// <summary>
     ///     NeoForge 版本列表，主加载器。
     /// </summary>
@@ -365,8 +370,19 @@ public static partial class GameDownload
             {
                 var packageName = IsLegacy ? "forge" : "neoforge";
                 return
-                    $"https://maven.neoforged.net/releases/net/neoforged/{packageName}/{ApiName}/{packageName}-{ApiName}";
+                    $"{NeoForgeMavenRoot}net/neoforged/{packageName}/{ApiName}/{packageName}-{ApiName}";
             }
+        }
+
+        internal List<string> GetInstallerUrls()
+        {
+            var officialUrl = $"{UrlBase}-installer.jar";
+            return
+            [
+                officialUrl.Replace(NeoForgeMavenRoot, "https://bmclapi2.bangbang93.com/maven/"),
+                officialUrl,
+                GetNeoForgeNjuMirrorUrl(officialUrl)
+            ];
         }
     }
 

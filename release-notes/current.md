@@ -1,5 +1,5 @@
-<summary>修复部分网络下下载 NeoForge 等游戏组件时反复握手失败的问题。</summary>
+<summary>为 NeoForge 安装器和相关支持库增加南京大学镜像备用源。</summary>
 
 ## 更新内容
 
-- 内置加密 DNS 返回的地址都无法完成 HTTPS 握手时，启动器会尝试系统 DNS 提供的其他地址。
+- 当 BMCLAPI 和 NeoForge 官方源无法下载时，启动器可自动从南京大学开源镜像站下载 NeoForge 安装器和相关 Maven 支持库。
